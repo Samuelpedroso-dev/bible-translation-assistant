@@ -47,6 +47,15 @@ Training happens on Colab, translation runs on your own CPU with no GPU and no i
 3. Unzip it inside `modelos/wol_Latn/`. The engine finds the files either there or in the `modelo_ct2` folder the zip creates.
 4. Run `python app.py`, open http://127.0.0.1:8000, choose the model and type `aprovar wolof`, then `traduzir Rute para wolof`.
 
+## Field collection for languages with no Scripture
+Most languages still waiting have no written text at all, and research on extremely low resource translation is consistent that parallel sentences, not grammar descriptions, are what a model needs. The project therefore includes a collection loop.
+
+1. **Collect.** The [field collection app](https://samuelpedroso-dev.github.io/bible-translation-assistant/coleta/) runs on a phone and works offline. A speaker sees a sentence in Portuguese (with English), writes how it is said and records it. It ships with 92 everyday sentences written for the project and the 678 verses of Mark from the WEB, shortest first. Any list can be imported. Nothing leaves the device until it is exported, and the app asks for the speaker's consent first.
+2. **Train.** `bibletrans/treino_coleta.py` merges exports from several phones and speakers, holds out 10% to measure chrF++, and fine tunes NLLB from Portuguese. For a language NLLB does not know, a related language code is used as the target tag.
+3. **Close the loop.** The script drafts every sentence not yet collected, ranks them by the model's confidence and writes `proximas.json`. Imported into the app, the least certain sentences come first with the model's draft, so speakers correct instead of writing from scratch, and every correction becomes training data for the next round.
+
+Audio is kept with each sentence for future speech work (Meta's MMS already covers speech recognition and synthesis for 1,107 languages).
+
 ## Sources and licensing
 Parallel data from the christos-c bible-corpus. Related work and benchmarks in the eBible corpus by SIL and partners. English source text is the World English Bible (public domain), because the ESV does not allow translation into other languages without permission. The Jerusalem cross used by the interface and the PDF cover is an original vector drawing.
 

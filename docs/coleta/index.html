@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1e1d">
+<title>Coleta de frases</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#262624;--side:#1f1e1d;--panel:#30302e;--line:#3d3d3a;--txt:#ece9e1;--mut:#9c9a92;--gold:#d4a94a;--red:#e08a7a;--ok:#8fd19e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--side);border-bottom:1px solid #2c2b29;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px}
+header h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:19px;margin:0;flex:1}
+header h1 b{color:var(--gold);font-weight:normal}
+.abas{display:flex;gap:4px}
+.abas button{background:none;border:0;color:var(--mut);padding:6px 10px;border-radius:8px;font-size:14px}
+.abas button.on{background:#2e2d2b;color:var(--txt)}
+main{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+input[type=text],textarea,select{width:100%;background:#262624;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{min-height:96px;resize:vertical}
+.btn{background:#3a3937;border:1px solid var(--line);border-radius:10px;padding:11px 16px}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1f1e1d;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cresce{flex:1}
+.mut{color:var(--mut);font-size:13px}
+.fonte{font-family:Georgia,"Times New Roman",serif;font-size:22px;line-height:1.35;margin:4px 0 6px}
+.fonte-en{color:var(--mut);font-size:15px}
+.ref{font-size:12px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.barra{height:6px;background:#3a3937;border-radius:3px;overflow:hidden;margin:8px 0 2px}
+.barra i{display:block;height:100%;background:var(--gold);width:0}
+.grav{display:flex;align-items:center;gap:10px;margin-top:12px}
+.rec{width:56px;height:56px;border-radius:50%;border:2px solid var(--red);background:none;display:grid;place-items:center;flex-shrink:0}
+.rec i{width:22px;height:22px;border-radius:50%;background:var(--red);transition:.15s}
+.rec.on i{border-radius:4px;width:20px;height:20px}
+audio{width:100%;height:36px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;color:var(--txt)}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.fixo{position:fixed;left:0;right:0;bottom:0;background:var(--side);border-top:1px solid #2c2b29;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.fixo .linha{max-width:640px;margin:0 auto}
+.item{border-bottom:1px solid var(--line);padding:10px 0}
+.item:last-child{border:0}
+.item .t{font-size:15px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+.tag.inc{color:var(--red);border-color:#6b3f37}
+.tag.aud{color:var(--ok);border-color:#3f6b4a}
+.aviso{font-size:14px;color:#e8d8a8;background:#3a3423;border:1px solid #6b5a2e;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#3a3937;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:20}
+h2{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:20px;margin:0 0 6px}
+.sug{margin-top:12px;background:#2a2e36;border:1px solid #3e4f73;border-radius:10px;padding:10px 12px}
+.sug div{font-size:17px;margin:4px 0 8px}
+.esc{display:none}
+</style>
+</head>
+<body>
+<header>
+ <h1><b>✠</b> Coleta</h1>
+ <nav class="abas">
+  <button data-v="coleta" class="on">Coletar</button>
+  <button data-v="revisar">Revisar</button>
+  <button data-v="projeto">Projeto</button>
+ </nav>
+</header>
+<main>
+ <section id="v-projeto" class="esc">
+  <div class="card">
+   <h2>Projeto</h2>
+   <p class="mut">Estes dados ficam só neste aparelho até você exportar.</p>
+   <label>Nome da língua</label><input type="text" id="lingua" placeholder="Ex. Kaingang">
+   <label>Código ISO 639 3, se souber</label><input type="text" id="codigo" placeholder="Ex. kgp">
+   <label>Variedade ou aldeia</label><input type="text" id="local" placeholder="Ex. Terra Indígena Xapecó">
+   <label>Falante (nome ou iniciais)</label><input type="text" id="falante">
+   <label class="chk"><input type="checkbox" id="consent"> O falante sabe para que servem estas frases e gravações e concorda em contribuir</label>
+   <div class="linha" style="margin-top:14px"><button class="btn pri" id="salvarProj">Salvar</button></div>
+  </div>
+  <div class="card">
+   <h2>Lista de frases</h2>
+   <label>Lista em uso</label><select id="pacote"></select>
+   <p class="mut" id="pacoteInfo"></p>
+   <label>Importar lista ou coleta</label>
+   <input type="file" id="importar" accept=".json,.txt,.csv">
+   <p class="mut">Aceita uma lista em texto, uma frase por linha (ou português;inglês), a lista de próximas frases gerada pelo treino, ou uma coleta exportada de outro aparelho.</p>
+  </div>
+  <div class="card">
+   <h2>Exportar</h2>
+   <p class="mut" id="resumo"></p>
+   <label class="chk"><input type="checkbox" id="comAudio" checked> Incluir áudios</label>
+   <div class="linha" style="margin-top:12px"><button class="btn pri" id="exportar">Exportar coleta</button></div>
+  </div>
+ </section>
+
+ <section id="v-coleta">
+  <div class="aviso esc" id="semProj">Antes de começar, preencha o projeto e confirme o consentimento do falante.</div>
+  <div class="card" id="cardColeta">
+   <div class="linha"><span class="ref cresce" id="ref"></span><span class="mut" id="cont"></span></div>
+   <div class="barra"><i id="prog"></i></div>
+   <div class="fonte" id="fontePt"></div>
+   <div class="fonte-en" id="fonteEn"></div>
+   <div class="sug esc" id="sug"><span class="mut">Sugestão do modelo</span><div id="sugTxt"></div><button class="btn" id="usarSug">Usar e corrigir</button></div>
+   <label>Como se diz isso na língua?</label>
+   <textarea id="trad" placeholder="Escreva como o falante diria. Pode deixar em branco e só gravar."></textarea>
+   <div class="grav">
+    <button class="rec" id="rec" aria-label="Gravar"><i></i></button>
+    <div class="cresce"><div class="mut" id="recInfo">Toque para gravar o falante dizendo a frase</div><audio id="ouvir" controls class="esc"></audio></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="incerto"> Não temos certeza desta tradução</label>
+   <label>Observação</label><input type="text" id="nota" placeholder="Ex. palavra emprestada do português">
+  </div>
+ </section>
+
+ <section id="v-revisar" class="esc">
+  <div class="card"><h2>Coletadas</h2><p class="mut" id="revResumo"></p><div id="lista"></div></div>
+ </section>
+</main>
+
+<div class="fixo" id="barraColeta">
+ <div class="linha">
+  <button class="btn" id="voltar">Voltar</button>
+  <button class="btn" id="pular">Pular</button>
+  <button class="btn pri cresce" id="salvar">Salvar e próxima</button>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={g(k,d){try{const v=localStorage.getItem("coleta."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem("coleta."+k,JSON.stringify(v))}catch(e){}}};
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2200)}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* banco local */
+let DB=null;
+function abrir(){return new Promise(r=>{try{const q=indexedDB.open("coleta",1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore("registros",{keyPath:"chave"});d.createObjectStore("pacotes",{keyPath:"id"})};q.onsuccess=()=>{DB=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function tx(st,modo,fn){return new Promise((ok,no)=>{if(!DB)return ok(null);const t=DB.transaction(st,modo);const s=t.objectStore(st);const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+const pegar=(st,k)=>tx(st,"readonly",s=>s.get(k));
+const todos=st=>tx(st,"readonly",s=>s.getAll());
+const gravar=(st,v)=>tx(st,"readwrite",s=>s.put(v));
+
+/* estado */
+let PACOTES=[],PAC=null,IDX=LS.g("idx",{}),REG={};
+const proj=()=>LS.g("projeto",{});
+const projOk=()=>{const p=proj();return p.lingua&&p.falante&&p.consent};
+
+async function carregar(){
+ await abrir();
+ let base=[];try{base=(await (await fetch("frases.json")).json()).pacotes}catch(e){}
+ const extra=(await todos("pacotes"))||[];
+ PACOTES=[...base,...extra];
+ (await todos("registros")||[]).forEach(r=>REG[r.chave]=r);
+ const sel=$("#pacote");sel.innerHTML=PACOTES.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nome)+' ('+p.itens.length+')</option>').join("");
+ sel.value=LS.g("pacote",PACOTES[0]?.id||"");
+ escolherPacote(sel.value);
+ const p=proj();["lingua","codigo","local","falante"].forEach(k=>$("#"+k).value=p[k]||"");$("#consent").checked=!!p.consent;
+ ver(projOk()?"coleta":"projeto");
+}
+function escolherPacote(id){PAC=PACOTES.find(p=>p.id===id)||PACOTES[0];if(!PAC)return;LS.s("pacote",PAC.id);$("#pacoteInfo").textContent="Fonte "+(PAC.fonte||"importada");if(IDX[PAC.id]==null)IDX[PAC.id]=primeiraLivre();mostrar();resumo()}
+const chave=it=>(it.origem||PAC.id)+":"+it.id;
+function primeiraLivre(){const i=PAC.itens.findIndex(it=>!REG[chave(it)]);return i<0?0:i}
+
+/* gravação */
+let MR=null,PEDACOS=[],AUDIO=null;
+async function alternarGravacao(){
+ if(MR&&MR.state==="recording"){MR.stop();return}
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const tipo=["audio/webm;codecs=opus","audio/mp4","audio/ogg"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+  MR=new MediaRecorder(st,tipo?{mimeType:tipo}:{});PEDACOS=[];
+  MR.ondataavailable=e=>e.data.size&&PEDACOS.push(e.data);
+  MR.onstop=()=>{st.getTracks().forEach(t=>t.stop());AUDIO=new Blob(PEDACOS,{type:MR.mimeType||"audio/webm"});mostrarAudio(AUDIO);$("#rec").classList.remove("on");$("#recInfo").textContent="Gravado. Toque de novo para regravar"};
+  MR.start();$("#rec").classList.add("on");$("#recInfo").textContent="Gravando... toque para parar";
+ }catch(e){toast("Não foi possível usar o microfone")}
+}
+function mostrarAudio(b){const a=$("#ouvir");if(b){a.src=URL.createObjectURL(b);a.classList.remove("esc")}else{a.removeAttribute("src");a.classList.add("esc")}}
+
+/* tela de coleta */
+function mostrar(){
+ if(!PAC)return;const i=Math.min(IDX[PAC.id]||0,PAC.itens.length-1);IDX[PAC.id]=i;LS.s("idx",IDX);
+ const it=PAC.itens[i];const r=REG[chave(it)]||{};
+ $("#ref").textContent=it.id.replace(/^MRK\./,"Marcos ").replace(/\.(\d+)$/,":$1");
+ $("#cont").textContent=(i+1)+" de "+PAC.itens.length;
+ $("#fontePt").textContent=it.pt||it.en;$("#fonteEn").textContent=it.pt?it.en||"":"";
+ $("#trad").value=r.traducao||"";$("#sug").classList.toggle("esc",!it.rascunho);$("#sugTxt").textContent=it.rascunho||"";$("#incerto").checked=!!r.incerto;$("#nota").value=r.nota||"";
+ AUDIO=r.audio||null;mostrarAudio(AUDIO);$("#recInfo").textContent=AUDIO?"Já tem gravação. Toque para regravar":"Toque para gravar o falante dizendo a frase";
+ const feitas=PAC.itens.filter(x=>REG[chave(x)]).length;$("#prog").style.width=(100*feitas/PAC.itens.length)+"%";
+}
+async function salvarAtual(){
+ if(!projOk()){toast("Preencha o projeto primeiro");ver("projeto");return false}
+ const it=PAC.itens[IDX[PAC.id]];const t=$("#trad").value.trim();
+ if(!t&&!AUDIO){toast("Escreva ou grave a frase, ou toque em Pular");return false}
+ const p=proj();
+ const r={chave:chave(it),pacote:it.origem||PAC.id,id:it.id,fonte_pt:it.pt||"",fonte_en:it.en||"",traducao:t,incerto:$("#incerto").checked,nota:$("#nota").value.trim(),audio:AUDIO,lingua:p.lingua,codigo:p.codigo||"",local:p.local||"",falante:p.falante,data:new Date().toISOString()};
+ try{await gravar("registros",r);REG[r.chave]=r}catch(e){toast("Erro ao salvar no aparelho");return false}
+ return true;
+}
+function andar(d){IDX[PAC.id]=Math.max(0,Math.min(PAC.itens.length-1,(IDX[PAC.id]||0)+d));mostrar()}
+
+/* revisar */
+function revisar(){
+ const rs=Object.values(REG).sort((a,b)=>a.data<b.data?1:-1);
+ $("#revResumo").textContent=rs.length+" frases coletadas, "+rs.filter(r=>r.audio).length+" com áudio, "+rs.filter(r=>r.incerto).length+" marcadas como incertas";
+ $("#lista").innerHTML=rs.slice(0,300).map(r=>'<div class="item" data-c="'+esc(r.chave)+'"><div class="mut">'+esc(r.fonte_pt||r.fonte_en)+'</div><div class="t">'+(esc(r.traducao)||'<span class="mut">sem texto</span>')+(r.audio?'<span class="tag aud">áudio</span>':'')+(r.incerto?'<span class="tag inc">incerta</span>':'')+'</div></div>').join("")||'<p class="mut">Nada coletado ainda.</p>';
+}
+function resumo(){const n=Object.keys(REG).length;$("#resumo").textContent=n+" frases neste aparelho, de "+new Set(Object.values(REG).map(r=>r.falante)).size+" falante(s)."}
+
+/* exportar e importar */
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.readAsDataURL(b)});
+async function exportar(){
+ const rs=Object.values(REG);if(!rs.length){toast("Nada para exportar");return}
+ const com=$("#comAudio").checked,p=proj(),out=[];
+ for(const r of rs){const o=Object.assign({},r);delete o.audio;if(com&&r.audio){o.audio_tipo=r.audio.type;o.audio_b64=await b64(r.audio)}out.push(o)}
+ const doc={formato:"coleta-biblia-1",exportado:new Date().toISOString(),projeto:p,registros:out};
+ const nome="coleta "+(p.lingua||"lingua")+" "+new Date().toISOString().slice(0,10)+".json";
+ const arq=new File([JSON.stringify(doc)],nome,{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq],title:nome});return}catch(e){}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(arq);a.download=nome;document.body.appendChild(a);a.click();a.remove();
+}
+async function importar(f){
+ const txt=await f.text();let j=null;try{j=JSON.parse(txt)}catch(e){}
+ if(j&&j.registros){let n=0;for(const o of j.registros){const r=Object.assign({},o);if(o.audio_b64){const bin=Uint8Array.from(atob(o.audio_b64),c=>c.charCodeAt(0));r.audio=new Blob([bin],{type:o.audio_tipo||"audio/webm"})}delete r.audio_b64;if(!REG[r.chave]||REG[r.chave].data<r.data){await gravar("registros",r);REG[r.chave]=r;n++}}toast(n+" frases importadas");resumo();return}
+ let pac=null;
+ if(j&&j.itens)pac=j;else if(j&&j.pacotes)pac=j.pacotes[0];
+ else{const ls=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);pac={id:"imp"+Date.now(),nome:f.name.replace(/\.\w+$/,""),fonte:"importada",itens:ls.map((l,i)=>{const [pt,en]=l.split(";");return{id:"L"+String(i+1).padStart(4,"0"),pt:pt.trim(),en:(en||"").trim()}})}}
+ if(!pac||!pac.itens||!pac.itens.length){toast("Arquivo não reconhecido");return}
+ pac.id=pac.id||"imp"+Date.now();await gravar("pacotes",pac);
+ PACOTES=PACOTES.filter(p=>p.id!==pac.id).concat([pac]);
+ const sel=$("#pacote");sel.innerHTML=PACOTES.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nome)+' ('+p.itens.length+')</option>').join("");sel.value=pac.id;escolherPacote(pac.id);toast("Lista "+pac.nome+" carregada");
+}
+
+/* navegação */
+function ver(v){document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("esc",s.id!=="v-"+v));document.querySelectorAll(".abas button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("#barraColeta").style.display=v==="coleta"?"":"none";$("#semProj").classList.toggle("esc",projOk());if(v==="revisar")revisar();if(v==="projeto")resumo()}
+document.querySelectorAll(".abas button").forEach(b=>b.onclick=()=>ver(b.dataset.v));
+$("#pacote").onchange=e=>escolherPacote(e.target.value);
+$("#salvarProj").onclick=()=>{const p={};["lingua","codigo","local","falante"].forEach(k=>p[k]=$("#"+k).value.trim());p.consent=$("#consent").checked;if(!p.lingua||!p.falante){toast("Preencha língua e falante");return}if(!p.consent){toast("Confirme o consentimento do falante");return}LS.s("projeto",p);toast("Projeto salvo");ver("coleta")};
+$("#rec").onclick=alternarGravacao;
+$("#salvar").onclick=async()=>{if(await salvarAtual()){andar(1);toast("Salvo")}};
+$("#pular").onclick=()=>andar(1);
+$("#voltar").onclick=()=>andar(-1);
+$("#exportar").onclick=exportar;
+$("#usarSug").onclick=()=>{$("#trad").value=$("#sugTxt").textContent;$("#trad").focus()};
+$("#importar").onchange=e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=""};
+$("#lista").onclick=e=>{const it=e.target.closest(".item");if(!it)return;const r=REG[it.dataset.c];const p=PACOTES.find(x=>x.id===r.pacote)||PACOTES.find(x=>x.itens.some(y=>y.origem===r.pacote&&y.id===r.id));if(!p)return;$("#pacote").value=p.id;escolherPacote(p.id);IDX[p.id]=p.itens.findIndex(x=>x.id===r.id);mostrar();ver("coleta")};
+if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
+carregar();
+</script>
+</body>
+</html>
