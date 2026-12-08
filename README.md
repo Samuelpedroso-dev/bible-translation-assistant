@@ -7,6 +7,11 @@
 **Machine drafts of Scripture for languages that only have the New Testament.**
 Built on Meta's NLLB. Free, local, no API key. Every draft requires validation by native speakers.
 
+[![Live page](https://img.shields.io/badge/Live%20page-open-D4AF37?style=for-the-badge&labelColor=0a0a0a)](https://samuelpedroso-dev.github.io/bible-translation-assistant/)
+[![Field collection app](https://img.shields.io/badge/Field%20collection-offline%20app-c9d1d9?style=for-the-badge&labelColor=0a0a0a)](https://samuelpedroso-dev.github.io/bible-translation-assistant/coleta/)
+![NLLB](https://img.shields.io/badge/built%20on-NLLB-c9d1d9?style=for-the-badge&labelColor=0a0a0a)
+![License](https://img.shields.io/badge/license-MIT-c9d1d9?style=for-the-badge&labelColor=0a0a0a)
+
 </div>
 
 ## What it does
@@ -22,10 +27,9 @@ pip install -r requirements.txt
 git clone https://github.com/christos-c/bible-corpus dados/bible-corpus
 python app.py
 ```
-Open http://127.0.0.1:8000. The same screen is also published as a live page, connected to your local engine when it is running.
 
-Live page https://samuelpedroso-dev.github.io/bible-translation-assistant/
-```
+Open http://127.0.0.1:8000. The same screen is also published as a [live page](https://samuelpedroso-dev.github.io/bible-translation-assistant/), connected to your local engine when it is running.
+
 In the chat type `prepare dinka` style commands in Portuguese, starting with `ajuda`. Train with `treinar dinka`, open the generated notebook on Colab, download the model, unzip into `modelos/dik_Latn`, then `importar modelo dinka`, `aprovar dinka` and `traduzir Rute para dinka`.
 
 ## Models in testing
@@ -57,9 +61,19 @@ Most languages still waiting have no written text at all, and research on extrem
 Audio is kept with each sentence for future speech work (Meta's MMS already covers speech recognition and synthesis for 1,107 languages).
 
 ## Sources and licensing
-Parallel data from the christos-c bible-corpus. Related work and benchmarks in the eBible corpus by SIL and partners. English source text is the World English Bible (public domain), because the ESV does not allow translation into other languages without permission. The Jerusalem cross used by the interface and the PDF cover is an original vector drawing.
+Parallel data from the christos-c bible-corpus. Related work and benchmarks in the eBible corpus by SIL and partners. English source text is the World English Bible (public domain), because the ESV does not allow translation into other languages without permission. The Jerusalem cross used by the interface and the PDF cover is an original vector drawing. The code is MIT. The DejaVu fonts in `fonts/` keep their own free license, and the NLLB model weights keep Meta's license, which is non commercial.
 
 ## Responsible use
 Output is a draft, not a Bible translation. It must be reviewed and approved by native speakers and qualified translators before any use.
 
 See [ROADMAP.md](ROADMAP.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+<div align="center">
+
+Built by [Samuel Pedroso](https://github.com/Samuelpedroso-dev) · [LinkedIn](https://linkedin.com/in/samuelpedroso)
+
+</div>
