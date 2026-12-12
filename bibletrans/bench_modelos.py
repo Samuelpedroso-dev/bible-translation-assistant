@@ -28,6 +28,7 @@ NT_LIVROS = set("MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI
 DADOS = os.environ.get("DADOS", "ebible")
 SAIDA = os.environ.get("SAIDA", ".")
 EPOCAS = int(os.environ.get("EPOCAS", "3"))
+MAXLEN = int(os.environ.get("MAXLEN", "200"))
 
 
 def baixar(rel):
@@ -134,7 +135,7 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=(), ref_te=None, prog
     lote = int(os.environ.get("LOTE", "8" if grande else "16"))
     acum = int(os.environ.get("ACUM", "2" if grande else "1"))
     chrfpp = sacrebleu.metrics.CHRF(word_order=2)
-    reg = {"modelo": nome, "token": cod, "lote": lote * acum, "epocas": EPOCAS,
+    reg = {"modelo": nome, "token": cod, "lote": lote * acum, "epocas": EPOCAS, "maxlen": MAXLEN,
            "perda": [], "epoca": [], "amostras": [], "inicio": time.time()}
 
     def salvar():
@@ -165,7 +166,11 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=(), ref_te=None, prog
         from transformers.optimization import Adafactor
         if grande:
             mod.gradient_checkpointing_enable(); mod.config.use_cache = False
-        opt = Adafactor(mod.parameters(), lr=float(os.environ.get("LR", "1e-4")),
+        if os.environ.get("CONGELAR_EMB", "1" if grande else "0") == "1":
+            for q in mod.get_input_embeddings().parameters():
+                q.requires_grad = False
+        treinaveis = [q for q in mod.parameters() if q.requires_grad]
+        opt = Adafactor(treinaveis, lr=float(os.environ.get("LR", "1e-4")),
                         relative_step=False, scale_parameter=False)
         if ref_te:
             reg["fonte"], reg["refs"] = src_te[:6], ref_te[:6]
@@ -184,7 +189,7 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=(), ref_te=None, prog
                 s, t = zip(*grupo)
                 tok.tgt_lang = c
                 b = tok(list(s), text_target=list(t), return_tensors="pt", padding=True,
-                        truncation=True, max_length=200).to("cuda")
+                        truncation=True, max_length=MAXLEN).to("cuda")
                 b["labels"][b["labels"] == tok.pad_token_id] = -100
                 with torch.autocast("cuda", dtype=torch.float16):
                     perda = mod(**b).loss / acum
