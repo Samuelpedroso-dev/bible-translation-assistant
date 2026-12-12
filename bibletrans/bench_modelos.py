@@ -8,6 +8,8 @@ Experimentos
   nllb600_nt       NLLB 600M ajustado com o NT da lingua
   nllb1b3_nt       NLLB 200 distilled 1.3B ajustado com o NT (Adafactor, cabe numa T4)
   madlad3b_seco    MADLAD 400 3B sem ajuste (Apache 2.0), se a lingua tiver token
+  nllb600_parente  NLLB 600M ajustado com o NT da lingua e a Biblia de uma lingua
+                   parente (variavel PARENTE, ex sus-sus.txt), sem Rute, Jonas e Genesis 1
 
 Uso
   python bench_modelos.py EXPERIMENTO ARQUIVO_EBIBLE [CODIGO_NLLB]
@@ -79,7 +81,16 @@ def main():
         nome = {"nllb600": "facebook/nllb-200-distilled-600M",
                 "nllb1b3": "facebook/nllb-200-distilled-1.3B"}[exp.split("_")[0]]
         cod = codigo_nllb(lingua, " ".join(tgt_tr[:50]), sys.argv[3] if len(sys.argv) > 3 else None)
-        hip = nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar=exp.endswith("_nt"))
+        extra = []
+        if exp.endswith("_parente"):
+            par = baixar("corpus/" + os.environ["PARENTE"])
+            fora = {i for i, (l, c, _) in enumerate(vref) if l in ("RUT", "JON") or (l == "GEN" and c == 1)}
+            tr_p = [i for i, (l, c, v) in enumerate(vref) if valido(en[i]) and valido(par[i]) and i not in fora]
+            random.Random(7).shuffle(tr_p)
+            tr_p = tr_p[:int(os.environ.get("MAX_PARENTE", "16000"))]
+            extra = [(en[i], par[i], os.environ.get("TOKEN_PARENTE", "pag_Latn")) for i in tr_p]
+            print("parente", os.environ["PARENTE"], "versiculos", len(extra), flush=True)
+        hip = nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar=not exp.endswith("_seco"), extra=extra)
     elif exp == "madlad3b_seco":
         cod = lingua
         hip = madlad(lingua, src_te)
@@ -107,7 +118,7 @@ def main():
               open(os.path.join(SAIDA, f"amostra_{exp}_{lingua}.json"), "w"), ensure_ascii=False, indent=1)
 
 
-def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar):
+def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=()):
     import torch
     from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
     tok = AutoTokenizer.from_pretrained(nome, src_lang="eng_Latn", tgt_lang=cod)
@@ -115,12 +126,20 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar):
     if ajustar:
         from transformers.optimization import Adafactor
         opt = Adafactor(mod.parameters(), lr=1e-4, relative_step=False, scale_parameter=False)
-        pares = list(zip(src_tr, tgt_tr)); lote = 16
+        lote = 16
         mod.train()
         for ep in range(EPOCAS):
-            random.Random(ep).shuffle(pares)
-            for k in range(0, len(pares), lote):
-                s, t = zip(*pares[k:k + lote])
+            lotes = []
+            for c, grupo in ((cod, list(zip(src_tr, tgt_tr))), ("x", [(a, b) for a, b, _ in extra])):
+                if not grupo:
+                    continue
+                c = cod if c == cod else extra[0][2]
+                random.Random(ep).shuffle(grupo)
+                lotes += [(c, grupo[k:k + lote]) for k in range(0, len(grupo), lote)]
+            random.Random(100 + ep).shuffle(lotes)
+            for c, grupo in lotes:
+                s, t = zip(*grupo)
+                tok.tgt_lang = c
                 b = tok(list(s), text_target=list(t), return_tensors="pt", padding=True,
                         truncation=True, max_length=200).to("cuda")
                 b["labels"][b["labels"] == tok.pad_token_id] = -100
@@ -128,6 +147,7 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar):
                     perda = mod(**b).loss
                 perda.backward(); opt.step(); opt.zero_grad()
             print("epoca", ep + 1, "perda", round(perda.item(), 3), flush=True)
+    tok.tgt_lang = cod
     mod.eval(); out = []
     alvo_id = tok.convert_tokens_to_ids(cod)
     for k in range(0, len(src_te), 16):
