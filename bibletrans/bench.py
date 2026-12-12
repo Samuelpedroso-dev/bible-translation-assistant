@@ -78,7 +78,7 @@ def main():
 
     vref = ler_vref(vref_p)
     en = ler_biblia(os.path.join(pasta, FONTE))
-    arquivos = sorted(f for f in os.listdir(pasta) if f.endswith(".txt") and f != FONTE)
+    arquivos = sorted(f for f in os.listdir(pasta) if f.endswith(".txt") and not f.startswith("eng-"))
     biblias = {f: ler_biblia(os.path.join(pasta, f)) for f in arquivos}
     meta = {}
     meta_p = os.path.join(pasta, "..", "lang_details.tsv")

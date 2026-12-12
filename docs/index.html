@@ -66,7 +66,7 @@ textarea{width:100%;background:transparent;border:0;outline:0;color:var(--txt);f
 .modelo small{color:var(--mut)}
 .send{background:var(--gold);color:#1b1a18;border-radius:9px;width:32px;height:32px;font-size:17px;font-weight:700}
 .send:disabled{opacity:.4;cursor:default}
-.pop{position:absolute;right:42px;bottom:42px;width:340px;background:#2b2a28;border:1px solid var(--line);border-radius:14px;padding:6px;z-index:40;box-shadow:0 10px 30px #0007}
+.pop{position:absolute;right:42px;bottom:42px;width:340px;max-height:300px;overflow:auto;background:#2b2a28;border:1px solid var(--line);border-radius:14px;padding:6px;z-index:40;box-shadow:0 10px 30px #0007}
 .op{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:9px}
 .op:hover:not(.off){background:#3a3937}
 .op.off{opacity:.5;cursor:not-allowed}
@@ -110,6 +110,7 @@ textarea{width:100%;background:transparent;border:0;outline:0;color:var(--txt);f
   <button class="nav" data-p="modelos"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Modelos</button>
   <button class="nav" data-p="arquivos"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Arquivos</button>
   <button class="nav" data-p="diario"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Diário</button>
+  <a class="nav" href="painel.html" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Testes e treino</a>
   <a class="nav" href="coleta/" style="text-decoration:none"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Coleta em campo</a>
   <div class="scroll" id="lista"></div>
   <div class="rodape"><button class="nav" id="bConf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Configurações</button></div>
@@ -151,7 +152,18 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;","
 /* conexao */
 async function ping(){try{await api("/api/status");ONLINE=true}catch(e){ONLINE=false}
  $("#st").textContent=ONLINE?"motor conectado":"motor desligado";$("#st").className="pill"+(ONLINE?" ok":"");
- if(ONLINE){await Promise.all([carregarLista(),carregarModelos()])}else{LISTA=[];try{MODELOS=(await (await fetch("modelos.json")).json()).map(m=>Object.assign({},m,{status:"em_teste",chrf:m.chrf_depois}))}catch(e){MODELOS=[]}renderLista();renderModelo()}}
+ if(ONLINE){await Promise.all([carregarLista(),carregarModelos()])}else{LISTA=[];let emTeste=[];try{emTeste=(await (await fetch("modelos.json")).json()).map(m=>Object.assign({},m,{status:"em_teste",chrf:m.chrf_depois,local:true}))}catch(e){}MODELOS=NAVEGADOR.concat(emTeste);if(!MODELO||!MODELOS.find(m=>m.id===MODELO))MODELO=NAVEGADOR[0].id;renderLista();renderModelo()}}
+/* traducao no navegador, sem servidor, com o NLLB 600M base */
+const NAV_LINGUAS=[["wol_Latn","Wolof"],["kab_Latn","Cabila"],["dik_Latn","Dinka"],["som_Latn","Somali"],["kik_Latn","Quicuio"],["por_Latn","Português"]];
+const NAVEGADOR=NAV_LINGUAS.map(([c,n])=>({id:"nav:"+c,nome:n+" no navegador",descricao:"Modelo base no seu navegador, sem o ajuste do projeto",base:"NLLB 600M, baixa cerca de 900 MB no primeiro uso",status:"instalado"}));
+let TRADUTOR=null;
+async function traduzirNavegador(texto,alvo,aviso){
+ if(!TRADUTOR){const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  const vistos={};TRADUTOR=await pipeline("translation","Xenova/nllb-200-distilled-600M",{dtype:"q8",progress_callback:p=>{if(p.status==="progress"&&p.file){vistos[p.file]=p.progress||0;const v=Object.values(vistos);aviso("Baixando o modelo para o seu navegador, "+Math.round(v.reduce((a,b)=>a+b,0)/v.length)+"%. Isso acontece só na primeira vez.")}}})}
+ aviso("Traduzindo no seu navegador...");
+ const linhas=texto.split(/\n+/).filter(l=>l.trim());const out=[];
+ for(const l of linhas){const r=await TRADUTOR(l,{src_lang:"eng_Latn",tgt_lang:alvo});out.push(r[0].translation_text)}
+ return out.join("\n")}
 /* lista de conversas */
 async function carregarLista(){try{LISTA=await api("/api/conversas")}catch(e){LISTA=[]}renderLista()}
 function renderLista(){
@@ -194,7 +206,12 @@ function add(cls,txt,files){
  col.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
 async function enviar(){
  const m=t.value.trim();if(!m||ocupado)return;
- if(!ONLINE){await ping();if(!ONLINE){main.classList.remove("vazio");add("u",m);add("a","O motor local não está rodando. Na sua máquina execute python app.py e recarregue esta página. Sem o motor eu não consigo treinar nem traduzir.");t.value="";return}}
+ if(!ONLINE){await ping();if(!ONLINE){main.classList.remove("vazio");add("u",m);t.value="";t.style.height="auto";
+  if(MODELO.startsWith("nav:")){ocupado=true;$("#bEnv").disabled=true;const p=add("a","Preparando...");p.classList.add("pens");
+   try{const r=await traduzirNavegador(m,MODELO.slice(4),x=>{p.textContent=x});p.remove();add("a",r+"\n\nRascunho do NLLB 600M base, sem o ajuste do projeto. Precisa de revisão por falantes nativos.")}
+   catch(e){p.remove();add("a","Não consegui rodar o modelo no navegador ("+e.message+"). Tente no computador, no Chrome ou no Edge.")}
+   ocupado=false;$("#bEnv").disabled=false;return}
+  add("a","Este modelo é treinado pelo projeto e roda no motor local. Na sua máquina execute python app.py e recarregue esta página. Para testar agora, escolha um modelo marcado como no navegador. Os resultados dos testes estão em Testes e treino, no menu.");return}}
  ocupado=true;$("#bEnv").disabled=true;t.value="";t.style.height="auto";
  try{
   if(!CONV){CONV=(await post("/api/conversas")).id}

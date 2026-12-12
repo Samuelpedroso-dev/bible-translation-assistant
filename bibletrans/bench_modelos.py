@@ -165,7 +165,7 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=(), ref_te=None, prog
     if ajustar:
         from transformers.optimization import Adafactor
         if grande:
-            mod.gradient_checkpointing_enable(); mod.config.use_cache = False
+            mod.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False}); mod.config.use_cache = False
         if os.environ.get("CONGELAR_EMB", "1" if grande else "0") == "1":
             for q in mod.get_input_embeddings().parameters():
                 q.requires_grad = False
