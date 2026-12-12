@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verbum Bench</title>
+<meta name="claude:search" content="Painel de pesquisa em tradução da Bíblia com poucos dados. Mostra as notas chrF++ de modelos e de réguas sem rede neural em 122 línguas, as curvas de treino e a evolução das traduções época a época. Fundo escuro com destaque dourado, gráficos de barras e de linhas e uma tabela que se ordena.">
 <style>
-:root{
+:root{color-scheme:dark;
   --bg:#0a0a0a;--card:#121212;--line:#262626;--grid:#222;--axis:#5a5a5a;
   --text:#efefef;--muted:#9c9c9c;--gold:#d4af37;
   --base:#6b6b6b;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#9887ef;
@@ -67,6 +68,7 @@ a{color:var(--gold)}
 <p class="lead">A perda mede o erro do modelo nos versículos de treino e deve cair. A nota por época mede o Antigo Testamento a cada volta completa no treino, só para acompanhar. O modelo final é sempre o da última época.</p>
 <div class="card">
   <div class="row"><label for="selTreino">Treino</label><select id="selTreino"></select></div>
+  <p class="lead" id="estadoTreino" style="margin:0 0 10px"></p>
   <div class="grid2"><div id="curvaPerda"></div><div id="curvaNota"></div></div>
 </div>
 
@@ -161,7 +163,7 @@ function linha(alvoEl, series, opt){
   const W = 470, H = 260, L = 46, R = 14, T = 30, B = 36;
   const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
   if (!xs.length) { alvoEl.innerHTML = `<div class="vazio">${opt.vazio}</div>`; return; }
-  const x0 = 0, x1 = Math.max(...xs, 1);
+  const x0 = 0, x1 = Math.max(...xs, opt.xmax || 1);
   let y0 = opt.y0 !== undefined ? opt.y0 : Math.min(...ys), y1 = Math.max(...ys);
   const pad = (y1 - y0) * 0.1 || 1; y0 = Math.max(0, y0 - pad); y1 = y1 + pad;
   const X = v => L + (W - L - R) * (v - x0) / (x1 - x0), Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
@@ -207,9 +209,11 @@ function treino(chave){
   const p = D.progresso[chave];
   const nomeT = chave ? rotuloTreino(chave) : "";
   linha($("#curvaPerda"), p && p.perda.length ? [{nome: nomeT, cor: "var(--s1)", pts: p.perda.map(q => [q.epoca, q.perda])}] : [],
-        {titulo: "Perda no treino", fy: v => v.toFixed(2).replace(".", ","), vazio: "Nenhuma curva registrada ainda."});
+        {titulo: "Perda no treino", fy: v => v.toFixed(2).replace(".", ","), vazio: "Nenhuma curva registrada ainda.", xmax: p ? p.epocas : 1});
   linha($("#curvaNota"), p && p.epoca.length ? [{nome: nomeT, cor: "var(--s2)", pts: p.epoca.map(q => [q.epoca, q.chrfpp])}] : [],
-        {titulo: "chrF++ no Antigo Testamento por época", fy: v => fmt(v), pontos: true, vazio: "A nota aparece ao fim da primeira época."});
+        {titulo: "chrF++ no Antigo Testamento por época", fy: v => fmt(v), pontos: true, vazio: "A nota aparece ao fim da primeira época.", xmax: p ? p.epocas : 1});
+  $("#estadoTreino").textContent = !p ? "" : (p.fim ? "Treino concluído. " : "Treino em andamento" + (p.atualizado ? ", dados de " + p.atualizado : "") + ". ") +
+    `${p.modelo.replace("facebook/", "")}, lote ${p.lote}, ${p.epocas} épocas.`;
   const ev = $("#evolucao");
   if (!p || !p.amostras || !p.amostras.length || !p.fonte) { ev.innerHTML = `<div class="vazio">As traduções aparecem ao fim da primeira época.</div>`; return; }
   ev.innerHTML = p.fonte.map((f, i) => `<table class="verso" style="margin-bottom:14px"><tr><td class="rot">Inglês</td><td>${esc(f)}</td></tr><tr class="ref"><td class="rot">Referência</td><td>${esc(p.refs[i])}</td></tr>` +
