@@ -42,6 +42,11 @@ An honest test for low resource Bible translation. Models train on the New Testa
 | Yalunka | NLLB 600M fine tuned on the New Testament | 37.0 |
 | Yalunka | NLLB 600M fine tuned with the New Testament and Susu, a sister language | 38.6 |
 
+### Watch the Yalunka test
+[![Verbum Bench, the Yalunka test](docs/media/verbum_yalunka_capa.jpg)](https://samuelpedroso-dev.github.io/bible-translation-assistant/media/verbum_yalunka.mp4)
+
+35 second video of the experiment above. Click the cover to play it.
+
 Results, training curves and sample translations are on the [dashboard](https://samuelpedroso-dev.github.io/bible-translation-assistant/painel.html). Baselines come from `bibletrans/bench.py`, model runs from `bibletrans/bench_modelos.py` on Colab, and `bibletrans/painel.py` rebuilds the dashboard from `docs/resultados`.
 
 The live page also translates without the local engine. It runs the base NLLB 600M inside your browser (about 900 MB on first use, then cached), without the project's fine tuning.
@@ -75,7 +80,7 @@ Most languages still waiting have no written text at all, and research on extrem
 Audio is kept with each sentence for future speech work (Meta's MMS already covers speech recognition and synthesis for 1,107 languages).
 
 ## Sources and licensing
-Parallel data from the christos-c bible-corpus. Related work and benchmarks in the eBible corpus by SIL and partners. English source text is the World English Bible (public domain), because the ESV does not allow translation into other languages without permission. The Jerusalem cross used by the interface and the PDF cover is an original vector drawing. The code is MIT. The DejaVu fonts in `fonts/` keep their own free license, and the NLLB model weights keep Meta's license, which is non commercial.
+Parallel data from the christos-c bible-corpus. Related work and benchmarks in the eBible corpus by SIL and partners. English source text is the World English Bible (public domain), because the ESV does not allow translation into other languages without permission. The Yalunka video uses photos of the Fouta Djallon by Maarten van der Bent (CC BY-SA 2.0, Wikimedia Commons), a Bible photo from Unsplash, and music and sound effects from Pixabay under the Pixabay Content License. The Jerusalem cross used by the interface and the PDF cover is an original vector drawing. The code is MIT. The DejaVu fonts in `fonts/` keep their own free license, and the NLLB model weights keep Meta's license, which is non commercial.
 
 ## Responsible use
 Output is a draft, not a Bible translation. It must be reviewed and approved by native speakers and qualified translators before any use.
