@@ -7,6 +7,9 @@ Experimentos
   nllb600_seco     NLLB 200 distilled 600M sem ajuste (so linguas que o NLLB conhece)
   nllb600_nt       NLLB 600M ajustado com o NT da lingua
   nllb1b3_nt       NLLB 200 distilled 1.3B ajustado com o NT (Adafactor, cabe numa T4)
+  nllb1b3_parente  NLLB 1.3B com o NT e a lingua parente
+Cada ajuste grava progresso_EXPERIMENTO_LINGUA.json com a curva de perda, o chrF++
+de cada epoca e a evolucao de seis versiculos de exemplo.
   madlad3b_seco    MADLAD 400 3B sem ajuste (Apache 2.0), se a lingua tiver token
   nllb600_parente  NLLB 600M ajustado com o NT da lingua e a Biblia de uma lingua
                    parente (variavel PARENTE, ex sus-sus.txt), sem Rute, Jonas e Genesis 1
@@ -90,7 +93,9 @@ def main():
             tr_p = tr_p[:int(os.environ.get("MAX_PARENTE", "16000"))]
             extra = [(en[i], par[i], os.environ.get("TOKEN_PARENTE", "pag_Latn")) for i in tr_p]
             print("parente", os.environ["PARENTE"], "versiculos", len(extra), flush=True)
-        hip = nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar=not exp.endswith("_seco"), extra=extra)
+        prog = os.path.join(SAIDA, f"progresso_{exp}_{lingua}.json")
+        hip = nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar=not exp.endswith("_seco"), extra=extra,
+                   ref_te=ref_te, prog=prog)
     elif exp == "madlad3b_seco":
         cod = lingua
         hip = madlad(lingua, src_te)
@@ -118,17 +123,55 @@ def main():
               open(os.path.join(SAIDA, f"amostra_{exp}_{lingua}.json"), "w"), ensure_ascii=False, indent=1)
 
 
-def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=()):
-    import torch
+def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=(), ref_te=None, prog=None):
+    """Ajusta e traduz. Grava o progresso (perda a cada 50 passos e chrF++ por epoca no
+    teste do AT, so para acompanhar, o modelo final e sempre o da ultima epoca)."""
+    import torch, sacrebleu
     from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
     tok = AutoTokenizer.from_pretrained(nome, src_lang="eng_Latn", tgt_lang=cod)
     mod = AutoModelForSeq2SeqLM.from_pretrained(nome).cuda()
+    grande = "1.3B" in nome or "3.3B" in nome
+    lote = int(os.environ.get("LOTE", "8" if grande else "16"))
+    acum = int(os.environ.get("ACUM", "2" if grande else "1"))
+    chrfpp = sacrebleu.metrics.CHRF(word_order=2)
+    reg = {"modelo": nome, "token": cod, "lote": lote * acum, "epocas": EPOCAS,
+           "perda": [], "epoca": [], "amostras": [], "inicio": time.time()}
+
+    def salvar():
+        if prog:
+            json.dump(reg, open(prog, "w"), ensure_ascii=False)
+
+    def traduzir(textos, feixes):
+        tok.tgt_lang = cod
+        mod.eval(); out = []
+        alvo_id = tok.convert_tokens_to_ids(cod)
+        for k in range(0, len(textos), 16):
+            b = tok(textos[k:k + 16], return_tensors="pt", padding=True, truncation=True, max_length=200).to("cuda")
+            with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+                g = mod.generate(**b, forced_bos_token_id=alvo_id, num_beams=feixes, max_new_tokens=256)
+            out += tok.batch_decode(g, skip_special_tokens=True)
+        return out
+
+    def medir(ep):
+        if ref_te:
+            h = traduzir(src_te, 1)
+            reg["epoca"].append({"epoca": ep, "chrfpp": round(chrfpp.corpus_score(h, [ref_te]).score, 2),
+                                 "minutos": round((time.time() - reg["inicio"]) / 60, 1)})
+            reg["amostras"].append({"epoca": ep, "hip": h[:6]})
+            print("epoca", ep, "chrF++ AT", reg["epoca"][-1]["chrfpp"], flush=True)
+            salvar()
+
     if ajustar:
         from transformers.optimization import Adafactor
-        opt = Adafactor(mod.parameters(), lr=1e-4, relative_step=False, scale_parameter=False)
-        lote = 16
-        mod.train()
+        if grande:
+            mod.gradient_checkpointing_enable(); mod.config.use_cache = False
+        opt = Adafactor(mod.parameters(), lr=float(os.environ.get("LR", "1e-4")),
+                        relative_step=False, scale_parameter=False)
+        if ref_te:
+            reg["fonte"], reg["refs"] = src_te[:6], ref_te[:6]
+        passo, soma, n = 0, 0.0, 0
         for ep in range(EPOCAS):
+            mod.train()
             lotes = []
             for c, grupo in ((cod, list(zip(src_tr, tgt_tr))), ("x", [(a, b) for a, b, _ in extra])):
                 if not grupo:
@@ -137,24 +180,28 @@ def nllb(nome, cod, src_tr, tgt_tr, src_te, ajustar, extra=()):
                 random.Random(ep).shuffle(grupo)
                 lotes += [(c, grupo[k:k + lote]) for k in range(0, len(grupo), lote)]
             random.Random(100 + ep).shuffle(lotes)
-            for c, grupo in lotes:
+            for j, (c, grupo) in enumerate(lotes):
                 s, t = zip(*grupo)
                 tok.tgt_lang = c
                 b = tok(list(s), text_target=list(t), return_tensors="pt", padding=True,
                         truncation=True, max_length=200).to("cuda")
                 b["labels"][b["labels"] == tok.pad_token_id] = -100
                 with torch.autocast("cuda", dtype=torch.float16):
-                    perda = mod(**b).loss
-                perda.backward(); opt.step(); opt.zero_grad()
-            print("epoca", ep + 1, "perda", round(perda.item(), 3), flush=True)
-    tok.tgt_lang = cod
-    mod.eval(); out = []
-    alvo_id = tok.convert_tokens_to_ids(cod)
-    for k in range(0, len(src_te), 16):
-        b = tok(src_te[k:k + 16], return_tensors="pt", padding=True, truncation=True, max_length=200).to("cuda")
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
-            g = mod.generate(**b, forced_bos_token_id=alvo_id, num_beams=4, max_new_tokens=256)
-        out += tok.batch_decode(g, skip_special_tokens=True)
+                    perda = mod(**b).loss / acum
+                perda.backward()
+                if (j + 1) % acum == 0:
+                    opt.step(); opt.zero_grad(); passo += 1
+                soma += perda.item() * acum; n += 1
+                if n == 50:
+                    reg["perda"].append({"passo": passo, "epoca": round(ep + j / len(lotes), 3),
+                                         "perda": round(soma / n, 4)})
+                    soma, n = 0.0, 0
+                    salvar()
+            print("epoca", ep + 1, "perda", reg["perda"][-1]["perda"] if reg["perda"] else None, flush=True)
+            medir(ep + 1)
+        mod.config.use_cache = True
+    out = traduzir(src_te, 4)
+    reg["fim"] = time.time(); salvar()
     return out
 
 
