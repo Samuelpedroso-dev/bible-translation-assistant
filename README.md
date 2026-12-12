@@ -8,6 +8,7 @@
 Built on Meta's NLLB. Free, local, no API key. Every draft requires validation by native speakers.
 
 [![Live page](https://img.shields.io/badge/Live%20page-open-D4AF37?style=for-the-badge&labelColor=0a0a0a)](https://samuelpedroso-dev.github.io/bible-translation-assistant/)
+[![Tests and training](https://img.shields.io/badge/Tests%20and%20training-dashboard-c9d1d9?style=for-the-badge&labelColor=0a0a0a)](https://samuelpedroso-dev.github.io/bible-translation-assistant/painel.html)
 [![Field collection app](https://img.shields.io/badge/Field%20collection-offline%20app-c9d1d9?style=for-the-badge&labelColor=0a0a0a)](https://samuelpedroso-dev.github.io/bible-translation-assistant/coleta/)
 ![NLLB](https://img.shields.io/badge/built%20on-NLLB-c9d1d9?style=for-the-badge&labelColor=0a0a0a)
 ![License](https://img.shields.io/badge/license-MIT-c9d1d9?style=for-the-badge&labelColor=0a0a0a)
@@ -31,6 +32,19 @@ python app.py
 Open http://127.0.0.1:8000. The same screen is also published as a [live page](https://samuelpedroso-dev.github.io/bible-translation-assistant/), connected to your local engine when it is running.
 
 In the chat type `prepare dinka` style commands in Portuguese, starting with `ajuda`. Train with `treinar dinka`, open the generated notebook on Colab, download the model, unzip into `modelos/dik_Latn`, then `importar modelo dinka`, `aprovar dinka` and `traduzir Rute para dinka`.
+
+## Verbum Bench
+An honest test for low resource Bible translation. Models train on the New Testament only and are scored with chrF++ on Ruth, Jonah and Genesis 1, which they never see. 122 eBible languages from 26 families, 70 of them unknown to NLLB. Without any neural network the best baseline reaches a median of 24.0.
+
+| Language | System | chrF++ on the Old Testament |
+|---|---|---|
+| Yalunka (yal), unknown to NLLB | Best baseline, copying Susu | 29.5 |
+| Yalunka | NLLB 600M fine tuned on the New Testament | 37.0 |
+| Yalunka | NLLB 600M fine tuned with the New Testament and Susu, a sister language | 38.6 |
+
+Results, training curves and sample translations are on the [dashboard](https://samuelpedroso-dev.github.io/bible-translation-assistant/painel.html). Baselines come from `bibletrans/bench.py`, model runs from `bibletrans/bench_modelos.py` on Colab, and `bibletrans/painel.py` rebuilds the dashboard from `docs/resultados`.
+
+The live page also translates without the local engine. It runs the base NLLB 600M inside your browser (about 900 MB on first use, then cached), without the project's fine tuning.
 
 ## Models in testing
 | Model | Language | chrF++ before | chrF++ after | Status |

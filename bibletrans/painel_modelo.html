@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verbum Bench</title>
+<style>
+:root{
+  --bg:#0a0a0a;--card:#121212;--line:#262626;--grid:#222;--axis:#5a5a5a;
+  --text:#efefef;--muted:#9c9c9c;--gold:#d4af37;
+  --base:#6b6b6b;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#9887ef;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+header img{width:40px;height:40px}
+h1{font-size:26px;margin:0;letter-spacing:.3px}
+h1 span{color:var(--gold)}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:18px;margin:38px 0 6px}
+.lead{color:var(--muted);margin:0 0 14px;max-width:760px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+select,input{background:#0f0f0f;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+svg text{fill:var(--muted);font-size:12px}
+svg .val{fill:var(--text);font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap;user-select:none}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+.scroll{max-height:520px;overflow:auto}
+.verso td{font-size:13.5px}
+.verso .rot{color:var(--muted);white-space:nowrap;width:120px}
+.verso tr.ref td{color:var(--gold)}
+.vazio{color:var(--muted);padding:18px;text-align:center}
+#tip{position:fixed;pointer-events:none;background:#1c1c1c;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12.5px;display:none;max-width:280px;z-index:9}
+footer{color:var(--muted);font-size:12.5px;margin-top:40px}
+a{color:var(--gold)}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="simbolo.svg" alt="" onerror="this.remove()"><h1>Verbum <span>Bench</span></h1></header>
+<p class="sub">Tradução da Bíblia para línguas com poucos dados. O modelo aprende só com o Novo Testamento e é testado em Rute, Jonas e Gênesis 1, que ele nunca viu. A nota é chrF++, de 0 a 100.</p>
+
+<div class="kpis" id="kpis"></div>
+
+<h2>Experimentos por língua</h2>
+<p class="lead" id="leadLingua"></p>
+<div class="card">
+  <div class="row"><label for="selLingua">Língua</label><select id="selLingua"></select></div>
+  <div id="barras"></div>
+  <div class="legend"><span><i style="background:var(--base)"></i>Réguas sem rede neural</span><span><i style="background:var(--s1)"></i>Modelos</span></div>
+</div>
+
+<h2>Progresso do treino</h2>
+<p class="lead">A perda mede o erro do modelo nos versículos de treino e deve cair. A nota por época mede o Antigo Testamento a cada volta completa no treino, só para acompanhar. O modelo final é sempre o da última época.</p>
+<div class="card">
+  <div class="row"><label for="selTreino">Treino</label><select id="selTreino"></select></div>
+  <div class="grid2"><div id="curvaPerda"></div><div id="curvaNota"></div></div>
+</div>
+
+<h2>Como as traduções evoluem</h2>
+<p class="lead">Os mesmos versículos traduzidos ao fim de cada época do treino escolhido acima, comparados com a tradução de referência.</p>
+<div class="card" id="evolucao"></div>
+
+<h2>Comparar traduções</h2>
+<p class="lead">Saída final de cada experimento na língua escolhida, versículo por versículo.</p>
+<div class="card">
+  <div class="row"><label for="selVerso">Versículo</label><select id="selVerso"></select></div>
+  <div id="comparar"></div>
+</div>
+
+<h2>As línguas do teste</h2>
+<p class="lead" id="leadTabela"></p>
+<div class="card">
+  <div class="row"><input id="busca" placeholder="Buscar língua ou família" style="flex:1;min-width:200px"></div>
+  <div class="scroll"><table id="tabela"></table></div>
+</div>
+
+<footer>Dados da <a href="https://github.com/BibleNLP/ebible">eBible</a>. Código e protocolo em <a href="https://github.com/Samuelpedroso-dev/bible-translation-assistant">bible-translation-assistant</a>. Todo rascunho precisa de revisão por falantes nativos.</footer>
+</div>
+<div id="tip"></div>
+<script>
+const D = /*DADOS*/null;
+const $ = s => document.querySelector(s);
+const fmt = v => (v === null || v === undefined || v === "" || isNaN(v)) ? "" : Number(v).toFixed(1).replace(".", ",");
+const nome = k => D.nomes[k] || k;
+const nomeLingua = c => D.linguas[c] || c;
+const CORES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)"];
+const tip = $("#tip");
+function mostrar(e, html){tip.innerHTML = html; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + "px"; tip.style.top = (e.clientY + 14) + "px"}
+function esconder(){tip.style.display = "none"}
+function ns(t, a){const el = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) el.setAttribute(k, a[k]); return el}
+const REGUAS = ["copia_ingles", "memoria", "palavra", "copia_parente"];
+const porLingua = {};
+D.reguas.forEach(r => { porLingua[r.lingua] = r; });
+const melhorRegua = r => Math.max(...["copia_parente", "memoria", "palavra"].map(k => +r[k]));
+const ordemExp = Object.keys(D.nomes);
+
+function kpis(){
+  const ms = D.reguas.map(melhorRegua).sort((a, b) => a - b);
+  const mediana = ms.length ? (ms[(ms.length - 1) >> 1] + ms[ms.length >> 1]) / 2 : 0;
+  let melhor = null;
+  D.modelos.forEach(m => { if (!melhor || +m.chrfpp > +melhor.chrfpp) melhor = m; });
+  const itens = [
+    [melhor ? fmt(melhor.chrfpp) : "", melhor ? "Melhor modelo, " + nomeLingua(melhor.lingua) : "Nenhum modelo ainda"],
+    [fmt(mediana), "Piso mediano sem rede neural"],
+    [D.reguas.length, "Línguas no teste"],
+    [D.modelos.length, "Experimentos com modelo"]];
+  $("#kpis").innerHTML = itens.map(([v, t]) => `<div class="kpi"><b>${v}</b><small>${t}</small></div>`).join("");
+}
+
+function barras(lingua){
+  const r = porLingua[lingua];
+  const itens = [];
+  if (r) REGUAS.forEach(k => itens.push({rot: k === "copia_parente" ? "Cópia de " + r.parente : nome(k), v: +r[k], base: true}));
+  const exps = D.modelos.filter(m => m.lingua === lingua).sort((a, b) => ordemExp.indexOf(a.experimento) - ordemExp.indexOf(b.experimento));
+  exps.forEach(m => itens.push({rot: nome(m.experimento), v: +m.chrfpp, base: false, m}));
+  itens.sort((a, b) => a.v - b.v);
+  const W = 960, rotW = 300, h = 30, H = itens.length * h + 34, max = 100;
+  const x = v => rotW + (W - rotW - 60) * v / max;
+  const svg = ns("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Notas por sistema"});
+  [0, 20, 40, 60, 80, 100].forEach(t => {
+    svg.append(ns("line", {x1: x(t), x2: x(t), y1: 0, y2: H - 24, stroke: "var(--grid)"}));
+    const tx = ns("text", {x: x(t), y: H - 6, "text-anchor": "middle"}); tx.textContent = t; svg.append(tx);
+  });
+  itens.forEach((it, i) => {
+    const y = i * h + 6;
+    const lb = ns("text", {x: rotW - 10, y: y + 14, "text-anchor": "end"}); lb.textContent = it.rot;
+    if (!it.base) lb.setAttribute("class", "val");
+    svg.append(lb);
+    const bw = Math.max(2, x(it.v) - rotW);
+    const b = ns("rect", {x: rotW, y: y + 2, width: bw, height: h - 12, rx: 4, fill: it.base ? "var(--base)" : "var(--s1)"});
+    const alvo = ns("rect", {x: 0, y, width: W, height: h, fill: "transparent"});
+    const info = `<b>${it.rot}</b><br>chrF++ ${fmt(it.v)}` + (it.m ? `<br>chrF3 ${fmt(it.m.chrf3)}<br>${it.m.minutos} min numa T4` : "");
+    alvo.addEventListener("mousemove", e => mostrar(e, info)); alvo.addEventListener("mouseleave", esconder);
+    svg.append(b);
+    const v = ns("text", {x: rotW + bw + 8, y: y + 14, class: "val"}); v.textContent = fmt(it.v); svg.append(v);
+    svg.append(alvo);
+  });
+  $("#barras").replaceChildren(svg);
+  const melhorM = exps.reduce((a, m) => !a || +m.chrfpp > +a.chrfpp ? m : a, null);
+  const mr = r ? melhorRegua(r) : null;
+  $("#leadLingua").textContent = melhorM && mr !== null
+    ? `${nomeLingua(lingua)}. O melhor modelo fez ${fmt(melhorM.chrfpp)}, ${fmt(melhorM.chrfpp - mr)} pontos acima da melhor régua sem rede neural (${fmt(mr)}).`
+    : `${nomeLingua(lingua)}. Ainda sem experimento com modelo.`;
+}
+
+function linha(alvoEl, series, opt){
+  const W = 470, H = 260, L = 46, R = 14, T = 30, B = 36;
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
+  if (!xs.length) { alvoEl.innerHTML = `<div class="vazio">${opt.vazio}</div>`; return; }
+  const x0 = 0, x1 = Math.max(...xs, 1);
+  let y0 = opt.y0 !== undefined ? opt.y0 : Math.min(...ys), y1 = Math.max(...ys);
+  const pad = (y1 - y0) * 0.1 || 1; y0 = Math.max(0, y0 - pad); y1 = y1 + pad;
+  const X = v => L + (W - L - R) * (v - x0) / (x1 - x0), Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+  const svg = ns("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": opt.titulo});
+  const tt = ns("text", {x: 0, y: 16, class: "val", "font-size": 13}); tt.textContent = opt.titulo; svg.append(tt);
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4;
+    svg.append(ns("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)"}));
+    const t = ns("text", {x: L - 6, y: Y(v) + 4, "text-anchor": "end"}); t.textContent = opt.fy(v); svg.append(t);
+  }
+  for (let e = 0; e <= Math.ceil(x1); e++) {
+    const t = ns("text", {x: X(e), y: H - 16, "text-anchor": "middle"}); t.textContent = e; svg.append(t);
+  }
+  const ex = ns("text", {x: (L + W - R) / 2, y: H - 2, "text-anchor": "middle"}); ex.textContent = "época"; svg.append(ex);
+  series.forEach((s, i) => {
+    const d = s.pts.map((p, j) => (j ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    svg.append(ns("path", {d, fill: "none", stroke: s.cor, "stroke-width": 2, "stroke-linejoin": "round"}));
+    if (opt.pontos) s.pts.forEach(p => {
+      svg.append(ns("circle", {cx: X(p[0]), cy: Y(p[1]), r: 5, fill: s.cor, stroke: "var(--card)", "stroke-width": 2}));
+      const v = ns("text", {x: X(p[0]), y: Y(p[1]) - 10, "text-anchor": "middle", class: "val"}); v.textContent = opt.fy(p[1]); svg.append(v);
+    });
+  });
+  const cross = ns("line", {y1: T, y2: H - B, stroke: "var(--axis)", "stroke-dasharray": "3 3", visibility: "hidden"}); svg.append(cross);
+  const area = ns("rect", {x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent"});
+  area.addEventListener("mousemove", e => {
+    const bb = svg.getBoundingClientRect(); const xv = x0 + (x1 - x0) * ((e.clientX - bb.left) * W / bb.width - L) / (W - L - R);
+    let html = `época ${fmt(xv)}`;
+    series.forEach(s => { let m = s.pts[0]; s.pts.forEach(p => { if (Math.abs(p[0] - xv) < Math.abs(m[0] - xv)) m = p; }); html += `<br>${s.nome} ${opt.fy(m[1])}`; });
+    cross.setAttribute("x1", X(Math.max(x0, Math.min(x1, xv)))); cross.setAttribute("x2", X(Math.max(x0, Math.min(x1, xv)))); cross.setAttribute("visibility", "visible");
+    mostrar(e, html);
+  });
+  area.addEventListener("mouseleave", () => { esconder(); cross.setAttribute("visibility", "hidden"); });
+  svg.append(area);
+  alvoEl.replaceChildren(svg);
+  if (series.length > 1) {
+    const lg = document.createElement("div"); lg.className = "legend";
+    lg.innerHTML = series.map(s => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join("");
+    alvoEl.append(lg);
+  }
+}
+
+function treino(chave){
+  const p = D.progresso[chave];
+  const nomeT = chave ? rotuloTreino(chave) : "";
+  linha($("#curvaPerda"), p && p.perda.length ? [{nome: nomeT, cor: "var(--s1)", pts: p.perda.map(q => [q.epoca, q.perda])}] : [],
+        {titulo: "Perda no treino", fy: v => v.toFixed(2).replace(".", ","), vazio: "Nenhuma curva registrada ainda."});
+  linha($("#curvaNota"), p && p.epoca.length ? [{nome: nomeT, cor: "var(--s2)", pts: p.epoca.map(q => [q.epoca, q.chrfpp])}] : [],
+        {titulo: "chrF++ no Antigo Testamento por época", fy: v => fmt(v), pontos: true, vazio: "A nota aparece ao fim da primeira época."});
+  const ev = $("#evolucao");
+  if (!p || !p.amostras || !p.amostras.length || !p.fonte) { ev.innerHTML = `<div class="vazio">As traduções aparecem ao fim da primeira época.</div>`; return; }
+  ev.innerHTML = p.fonte.map((f, i) => `<table class="verso" style="margin-bottom:14px"><tr><td class="rot">Inglês</td><td>${esc(f)}</td></tr><tr class="ref"><td class="rot">Referência</td><td>${esc(p.refs[i])}</td></tr>` +
+    p.amostras.map(a => `<tr><td class="rot">Época ${a.epoca}</td><td>${esc(a.hip[i] || "")}</td></tr>`).join("") + `</table>`).join("");
+}
+function rotuloTreino(k){const i = k.lastIndexOf("_"); return nome(k.slice(0, i)) + ", " + nomeLingua(k.slice(i + 1))}
+function esc(s){return String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))}
+
+function comparar(lingua){
+  const chaves = Object.keys(D.amostras).filter(k => k.endsWith("_" + lingua)).sort((a, b) => ordemExp.indexOf(a.slice(0, a.lastIndexOf("_"))) - ordemExp.indexOf(b.slice(0, b.lastIndexOf("_"))));
+  const sel = $("#selVerso");
+  if (!chaves.length) { sel.innerHTML = ""; $("#comparar").innerHTML = `<div class="vazio">Sem traduções salvas para esta língua.</div>`; return; }
+  const base = D.amostras[chaves[0]];
+  if (sel.dataset.lingua !== lingua) {
+    sel.innerHTML = base.fonte.map((f, i) => `<option value="${i}">${i + 1}. ${esc(f.slice(0, 70))}${f.length > 70 ? "…" : ""}</option>`).join("");
+    sel.dataset.lingua = lingua;
+  }
+  const i = +sel.value || 0;
+  $("#comparar").innerHTML = `<table class="verso"><tr><td class="rot">Inglês</td><td>${esc(base.fonte[i])}</td></tr><tr class="ref"><td class="rot">Referência</td><td>${esc(base.refs[i])}</td></tr>` +
+    chaves.map(k => `<tr><td class="rot">${esc(nome(k.slice(0, k.lastIndexOf("_"))))}</td><td>${esc(D.amostras[k].hip[i] || "")}</td></tr>`).join("") + `</table>`;
+}
+
+let ordem = {col: "melhor", desc: true};
+function tabela(){
+  const q = $("#busca").value.toLowerCase();
+  const melhorModelo = {};
+  D.modelos.forEach(m => { if (!melhorModelo[m.lingua] || +m.chrfpp > melhorModelo[m.lingua]) melhorModelo[m.lingua] = +m.chrfpp; });
+  const cols = [["lingua", "Língua", 0], ["familia", "Família", 0], ["no_nllb", "No NLLB", 0], ["copia_parente", "Cópia parente", 1], ["memoria", "Memória", 1], ["palavra", "Palavra", 1], ["melhor", "Melhor régua", 1], ["modelo", "Melhor modelo", 1]];
+  let rows = D.reguas.map(r => Object.assign({}, r, {melhor: melhorRegua(r), modelo: melhorModelo[r.lingua] ?? ""}))
+    .filter(r => !q || (r.lingua + " " + r.familia + " " + nomeLingua(r.lingua)).toLowerCase().includes(q));
+  rows.sort((a, b) => { const A = a[ordem.col], B = b[ordem.col]; const c = (isNaN(+A) || A === "" || isNaN(+B) || B === "") ? String(A).localeCompare(String(B)) : (+A) - (+B); return ordem.desc ? -c : c; });
+  $("#tabela").innerHTML = `<thead><tr>${cols.map(([k, t, n]) => `<th class="${n ? "n" : ""}" data-k="${k}">${t}${ordem.col === k ? (ordem.desc ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map(([k, , n]) => `<td class="${n ? "n" : ""}">${n ? fmt(r[k]) : esc(k === "lingua" ? nomeLingua(r[k]) : k === "no_nllb" ? (r[k] === "sim" ? "sim" : "não") : r[k])}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+  document.querySelectorAll("#tabela th").forEach(th => th.onclick = () => { const k = th.dataset.k; ordem = {col: k, desc: ordem.col === k ? !ordem.desc : true}; tabela(); });
+}
+
+function iniciar(){
+  kpis();
+  const ls = [...new Set(D.modelos.map(m => m.lingua))];
+  const todas = ls.length ? ls : ["yal"];
+  $("#selLingua").innerHTML = todas.map(l => `<option value="${l}">${esc(nomeLingua(l))}</option>`).join("");
+  $("#selLingua").onchange = () => { barras($("#selLingua").value); comparar($("#selLingua").value); };
+  const ts = Object.keys(D.progresso);
+  $("#selTreino").innerHTML = ts.length ? ts.map(k => `<option value="${k}">${esc(rotuloTreino(k))}</option>`).join("") : `<option value="">Nenhum treino registrado</option>`;
+  $("#selTreino").onchange = () => treino($("#selTreino").value);
+  $("#selVerso").onchange = () => comparar($("#selLingua").value);
+  $("#busca").oninput = tabela;
+  $("#leadTabela").textContent = `${D.reguas.length} línguas da eBible com o Novo Testamento completo e também Rute, Jonas e Gênesis 1. Clique no título de uma coluna para ordenar.`;
+  barras(todas[0]); comparar(todas[0]); treino(ts[ts.length - 1] || ""); tabela();
+}
+iniciar();
+</script>
+</body>
+</html>
